@@ -84,3 +84,18 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Stage Force $VERSION" --notes-file docs/release-notes.md
+      # Asks Watchtower on the server to pull the image again. Watchtower only follows the tag a
+      # container already runs, so this deploys automatically only where the server runs :latest;
+      # a server pinned to an exact version stays on it. Needs the repository secret WATCHTOWER_TOKEN.
+      - name: Trigger Watchtower update
+        env:
+          WATCHTOWER_TOKEN: ${{ secrets.WATCHTOWER_TOKEN }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          if [ -z "$WATCHTOWER_TOKEN" ]; then
+            echo "::error::Repository secret WATCHTOWER_TOKEN is not set; the image is published but Watchtower was not triggered."
+            exit 1
+          fi
+          curl -f -s -S -X POST \
+            -H "Authorization: Bearer $WATCHTOWER_TOKEN" \
+            "https://watchtower.jaimo.me/v1/update?image=$IMAGE&async=true"
