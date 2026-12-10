@@ -1,3 +1,10 @@
+# StageForce 0.3.31 · Contacts first in the organisation view
+
+Publishes `ghcr.io/progries/stageforce:0.3.31`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.31` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.2).
+
+- **Contacts at the top:** in an organisation's right-hand column, **Kontakte** now comes first, above "Pin auf Karte setzen" and "In Gmail suchen", inside a subtle accent frame so it stands apart. Map pin, Gmail search, "Organisation verknüpfen" and Notizen follow in their usual order.
+- At half-screen width the column still sits below the activity timeline, with Kontakte first in it.
+
 # StageForce 0.3.30 · Shorter start screen in the phone app
 
 Publishes `ghcr.io/progries/stageforce:0.3.30`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.30` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.2).

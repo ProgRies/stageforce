@@ -419,3 +419,11 @@
 @container(max-width:470px){.timeline-note-more{display:none}}
 @container(max-width:280px){.timeline-note-label{display:none}}
 @container(max-width:250px){.timeline-heading,.timeline-actions{flex-wrap:wrap}}
+
+/* Contacts sit first in the organisation sidebar, inside a quiet accent frame. */
+.contact-spotlight{margin:0 0 22px;padding:14px 14px 12px;border-radius:18px;border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--action) 26%,transparent);background:color-mix(in srgb,var(--action) 4%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--action) 5%,transparent)}
+.contact-spotlight .section-heading{margin-bottom:10px}
+.contact-spotlight .contact-card{background:#ffffff8c}
+.contact-spotlight .contacts-toggle{margin-bottom:2px}
+[data-theme="dark"] .contact-spotlight{border-color:color-mix(in srgb,var(--action) 30%,transparent);background:color-mix(in srgb,var(--action) 5%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--action) 4%,transparent)}
+[data-theme="dark"] .contact-spotlight .contact-card{background:#0a10262e}

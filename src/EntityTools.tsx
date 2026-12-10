@@ -1,14 +1,14 @@
 import PhoneCall from './PhoneCall';
 import type {ContactSuggestion} from './contactExtraction';
-import {useEffect,useId,useState} from 'react';
+import {useEffect,useId,useState,type ReactNode} from 'react';
 import {X,Plus,Link2,UserRound,Copy,Check,Pencil,ChevronDown,Trash2} from 'lucide-react';
 import {useCopy} from './useCopy';
 import {api} from './api';
 import {useConfirm} from './ConfirmDialog';
 import OrganisationPicker from './OrganisationPicker';
 import {contactName,jsonList,type Entity,type EntityLink} from './domain';
-type Props={extracted?:ContactSuggestion;entity:Entity;entities:Entity[];links:EntityLink[];disabled:boolean;onSaved:(entity?:Entity)=>void;onPick:(id:string)=>void;onDirtyChange:(dirty:boolean)=>void;onBusyChange:(busy:boolean)=>void};
-export default function EntityTools({extracted,entity,entities,links,disabled,onSaved,onPick,onDirtyChange,onBusyChange}:Props){
+type Props={extracted?:ContactSuggestion;entity:Entity;entities:Entity[];links:EntityLink[];disabled:boolean;onSaved:(entity?:Entity)=>void;onPick:(id:string)=>void;onDirtyChange:(dirty:boolean)=>void;onBusyChange:(busy:boolean)=>void;children?:ReactNode};
+export default function EntityTools({extracted,entity,entities,links,disabled,onSaved,onPick,onDirtyChange,onBusyChange,children}:Props){
  const[mode,setMode]=useState(''),[cid,setCid]=useState(''),[name,setName]=useState(''),[role,setRole]=useState(''),[emails,setEmails]=useState(''),[phones,setPhones]=useState(''),[other,setOther]=useState(''),[note,setNote]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(entity.version);
  const [sourceMessage,setSourceMessage]=useState<string|undefined>(),[suggestion,setSuggestion]=useState<ContactSuggestion|null>(null);
  const [expanded,setExpanded]=useState(false),contactsId=useId();
@@ -40,12 +40,15 @@ export default function EntityTools({extracted,entity,entities,links,disabled,on
   {conflict&&<p className="save-error" role="alert">Der Datensatz wurde inzwischen geändert. Bitte Eingaben kopieren, die Bearbeitung schließen und erneut öffnen.</p>}
   <button className="button primary wide" disabled={conflict||(mode==='link'&&!other)}>{busy?'Speichert …':'Speichern'}</button>
   {mode==='contact'&&cid&&!suggestion&&<button type="button" className="text-button contact-delete" disabled={conflict} onClick={remove}><Trash2 size={14} aria-hidden="true"/>Kontakt löschen</button>}</fieldset></form>;
- return <section className="inline-contacts" data-tour="contacts">
+ return <section className="inline-contacts">
+  <div className="contact-spotlight" data-tour="contacts">
   <div className="section-heading"><h3>Kontakte <small>{contacts.length}</small></h3><button className="icon-button" disabled={disabled||!!mode} title="Kontakt hinzufügen" aria-label="Kontakt hinzufügen" onClick={()=>pick('')}><Plus size={17}/></button></div>
   {mode==='contact'&&!cid&&editor}
   <div className="contact-cards" id={contactsId}>{contacts.map((c,index)=><article className={`contact-card ${mode==='contact'&&cid===c.id?'is-editing':''}`} key={c.id} hidden={!expanded&&index>=2}><header><strong>{contactName(c.name,c.e_mails?.[0])||c.e_mails?.[0]||'Kontakt'}</strong><button className="icon-button tiny" aria-label={mode==='contact'&&cid===c.id?'Bearbeitung abbrechen':`${contactName(c.name,c.e_mails?.[0])||'Kontakt'} bearbeiten`} aria-expanded={mode==='contact'&&cid===c.id} disabled={busy||disabled||!!mode&&cid!==c.id} onClick={()=>mode==='contact'&&cid===c.id?close():pick(c.id)}>{mode==='contact'&&cid===c.id?<X size={16}/>:<Pencil size={14}/>}</button></header>{c.rolle&&<small>{c.rolle}</small>}{(c.telefone||[]).map((p:string,i:number)=><PhoneCall key={i} organisationId={entity.id} contactId={c.id} number={p} disabled={disabled||!!mode}/>)}{(c.e_mails||[]).map((address:string,i:number)=>{const copied=clip.copied===`${c.id}:${i}`;return <button className={`contact-email${copied?' is-copied':''}`} title={copied?'Kopiert':'E-Mail-Adresse kopieren'} key={i} onClick={()=>copy(address,`${c.id}:${i}`)}>{address}<span className="copy-state" role="status">{copied&&<span className="copy-label">Kopiert</span>}{copied?<Check size={12} aria-hidden="true"/>:<Copy size={12} aria-hidden="true"/>}</span></button>;})}{mode==='contact'&&cid===c.id&&editor}</article>)}</div>
   {contacts.length>2&&<button type="button" className="contacts-toggle" aria-expanded={expanded} aria-controls={contactsId} disabled={disabled||!!mode||busy} onClick={()=>setExpanded(v=>!v)}>{expanded?"Weniger Kontakte":`${contacts.length-2} weitere Kontakte`}<ChevronDown size={16} aria-hidden="true"/></button>}
   {!contacts.length&&!mode&&<button className="empty-contact" disabled={disabled} onClick={()=>pick('')}><UserRound size={18}/>Kontakt hinzufügen</button>}
+  </div>
+  {children}
   <div className="linked-organisations">{links.map(l=>{const other=l.a===entity.id?l.b:l.a;return <button className="linked-entity" key={l.id} onClick={()=>onPick(other)}><Link2 size={15}/><span>{entities.find(e=>e.id===other)?.values[1]||other}<small>{l.note}</small></span></button>;})}</div>
   {!mode&&<button className="text-button" disabled={disabled} onClick={()=>{setSuggestion(null);setSourceMessage(undefined);setError('');setOther('');setNote('');setVersion(entity.version);setMode('link');}}><Link2 size={14}/>Organisation verknüpfen</button>}
   {mode==='link'&&editor}
