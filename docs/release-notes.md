@@ -1,3 +1,10 @@
+# StageForce 0.3.32 · Remove linked organisations
+
+Publishes `ghcr.io/progries/stageforce:0.3.32`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.32` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.2).
+
+- **Remove a link:** each linked organisation under "Organisation verknüpfen" now has a small × in its corner. After a confirm step only the link is removed: both organisations and all their contacts stay.
+- Both organisations get an entry in the Änderungsprotokoll ("Verknüpfung zu „…“ entfernt"), including the relationship note, so it can be re-linked by hand if needed. Colleagues see the change live.
+
 # StageForce 0.3.31 · Contacts first in the organisation view
 
 Publishes `ghcr.io/progries/stageforce:0.3.31`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.31` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.2).

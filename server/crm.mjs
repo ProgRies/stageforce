@@ -200,6 +200,19 @@ export function contactDelete(db,user,b){return transaction(db,()=>{
  db.prepare('UPDATE organisations SET version=version+1,updated_at=? WHERE id=?').run(now(),o.id);reindex(db,o.id);
  return{entity:entity(db,o.id,true),deletedContact:cid};
 });}
+// Removes the link between two organisations. Both sides get a change-log entry that keeps the relationship note. Contacts of either organisation are not touched.
+export function linkDelete(db,user,b){return transaction(db,()=>{
+ const o=getOrg(db,b.id);assertVersion(o,b.version);const otherId=typeof b.other==='string'?b.other:'';
+ const[a,z]=[o.id,otherId].sort(),l=db.prepare('SELECT * FROM organisation_links WHERE a=? AND b=?').get(a,z);if(!l)throw new Problem('Verknüpfung nicht gefunden.',404,'not_found');
+ const other=getOrg(db,otherId);
+ db.prepare('DELETE FROM organisation_links WHERE id=?').run(l.id);
+ for(const[id,name]of[[o.id,other.name],[other.id,o.name]]){
+  audit(db,id,user,'unlink',{other:id===o.id?other.id:o.id,note:l.note});
+  addActivity(db,id,user,{type:'CRM-Änderung',text:`Verknüpfung zu „${name}“ entfernt`+(l.note?` (Beziehung: ${l.note})`:''),date:todayBerlin()});
+  db.prepare('UPDATE organisations SET version=version+1,updated_at=? WHERE id=?').run(now(),id);reindex(db,id);
+ }
+ return{entity:entity(db,o.id,true),deletedLink:l.id};
+});}
 export function linkSave(db,user,b){const note=str(b.note||'',2000);return transaction(db,()=>{assertVersion(getOrg(db,b.id),b.version);getOrg(db,b.other);if(b.id===b.other)throw new Problem('Andere Organisation auswählen.');const[a,other]=[b.id,b.other].sort();db.prepare('INSERT INTO organisation_links VALUES(?,?,?,?) ON CONFLICT(a,b) DO UPDATE SET note=excluded.note').run(uid(),a,other,note);audit(db,b.id,user,'link',{other:b.other,note});for(const id of[a,other]){db.prepare('UPDATE organisations SET version=version+1,updated_at=? WHERE id=?').run(now(),id);reindex(db,id);}return{entity:entity(db,b.id,true)};});}
 export function stageImport(db,user,payload){db.prepare('DELETE FROM email_imports WHERE expires_at<?').run(Date.now());const count=db.prepare('SELECT count(*) AS n FROM email_imports WHERE user_id=?').get(user.id).n;if(count>=30)throw new Problem('Bitte vorhandene Importe prüfen oder verwerfen.',429);const id=uid();db.prepare('INSERT INTO email_imports VALUES(?,?,?,?)').run(id,user.id,JSON.stringify(payload),Date.now()+86400000);return importPreview(db,user,id);}
 export const publicDomains=new Set(['gmail.com','googlemail.com','outlook.com','hotmail.com','live.com','yahoo.com','yahoo.de','gmx.de','gmx.net','web.de','icloud.com','me.com','aol.com','t-online.de','proton.me','protonmail.com']);

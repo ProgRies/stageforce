@@ -23,6 +23,10 @@ export default function EntityTools({extracted,entity,entities,links,disabled,on
  async function remove(){if(busy||conflict||!cid)return;const c=contacts.find(c=>c.id===cid),label=contactName(c?.name,c?.e_mails?.[0])||c?.e_mails?.[0]||'diesen Kontakt';
   if(!await confirm(`„${label}“ von dieser Organisation löschen? E-Mails und Anrufe bleiben im Verlauf.`,'Kontakt löschen'))return;
   setBusy(true);setError('');try{const result=await api({action:'contactDelete',id:entity.id,version,contactId:cid});setMode('');onSaved(result.entity);}catch(e:any){setError(e.message);if(e.status==='conflict')onSaved();}finally{setBusy(false);}}
+ // Only the link goes; both organisations and their contacts stay. The note stays in the change log.
+ async function unlink(other:string,label:string,linkNote:string){if(busy||mode)return;
+  if(!await confirm(`Verknüpfung zu „${label}“ entfernen?${linkNote?' Die Notiz zur Beziehung bleibt im Änderungsprotokoll.':''} Beide Organisationen und ihre Kontakte bleiben erhalten.`,'Verknüpfung entfernen'))return;
+  setBusy(true);setError('');try{const result=await api({action:'linkDelete',id:entity.id,version:entity.version,other});onSaved(result.entity);}catch(e:any){setError(e.message);if(e.status==='conflict'||e.status==='not_found')onSaved();}finally{setBusy(false);}}
  function applySuggestion(draft:ContactSuggestion,id:string){
   const c=contacts.find(c=>c.id===id);setCid(id);setName(c?.name||draft.name);setRole(c?.rolle||draft.role||'');
   setEmails([...new Set([...(c?.e_mails||[]),...draft.emails])].join('; '));
@@ -49,7 +53,7 @@ export default function EntityTools({extracted,entity,entities,links,disabled,on
   {!contacts.length&&!mode&&<button className="empty-contact" disabled={disabled} onClick={()=>pick('')}><UserRound size={18}/>Kontakt hinzufügen</button>}
   </div>
   {children}
-  <div className="linked-organisations">{links.map(l=>{const other=l.a===entity.id?l.b:l.a;return <button className="linked-entity" key={l.id} onClick={()=>onPick(other)}><Link2 size={15}/><span>{entities.find(e=>e.id===other)?.values[1]||other}<small>{l.note}</small></span></button>;})}</div>
+  <div className="linked-organisations">{links.map(l=>{const other=l.a===entity.id?l.b:l.a,label=String(entities.find(e=>e.id===other)?.values[1]||other);return <div className="linked-row" key={l.id}><button className="linked-entity" onClick={()=>onPick(other)}><Link2 size={15}/><span>{label}<small>{l.note}</small></span></button><button type="button" className="icon-button tiny linked-remove" title="Verknüpfung entfernen" aria-label={`Verknüpfung zu ${label} entfernen`} disabled={disabled||busy||!!mode} onClick={()=>unlink(other,label,l.note)}><X size={14}/></button></div>;})}</div>
   {!mode&&<button className="text-button" disabled={disabled} onClick={()=>{setSuggestion(null);setSourceMessage(undefined);setError('');setOther('');setNote('');setVersion(entity.version);setMode('link');}}><Link2 size={14}/>Organisation verknüpfen</button>}
   {mode==='link'&&editor}
   {!mode&&error&&<p className="save-error" role="alert">{error}</p>}
