@@ -6,17 +6,37 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {openDB,backupDB} from '../server/db.mjs';
 import {addUser,hashPassword,verifyPassword} from '../server/auth.mjs';
-import {createOrg,entity,save,contactSave,linkSave,search,stageImport,importPreview,confirmImport,history,listData,addActivity} from '../server/crm.mjs';
+import {createOrg,entity,save,contactSave,linkSave,linkDelete,search,stageImport,importPreview,confirmImport,history,listData,addActivity} from '../server/crm.mjs';
 import {parseEmail,cleanText} from '../server/email.mjs';
 import {buildQueue} from '../src/domain.ts';
 import {makeServer} from '../server/http.mjs';
 import {totp} from '../server/mfa.mjs';
+const getVersion=(db,id)=>db.prepare('SELECT version FROM organisations WHERE id=?').get(id).version;
 const dbUser=async()=>{const db=openDB(':memory:');const id=await addUser(db,'alex@example.test','Alex','test-password-12345');return{db,user:db.prepare('SELECT * FROM users WHERE id=?').get(id)};};
 const raw=(from='Pat <pat@example.test>',id='test-message@example.test')=>Buffer.from(`From: ${from}\r\nTo: Alex <alex@example.test>\r\nMessage-ID: <${id}>\r\nDate: Tue, 13 Oct 2026 10:00:00 +0200\r\nSubject: Test agreement\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nNew content\r\n> old quoted mail\r\nAn inline reply to keep\r\n-- \r\nSignature\r\n`);
 
 test('passwords are salted; no plaintext; exact verification',async()=>{const h=await hashPassword('secret-password-123');assert.ok(!h.includes('secret'));assert.equal(await verifyPassword('secret-password-123',h),true);assert.equal(await verifyPassword('different',h),false);assert.notEqual(h,await hashPassword('secret-password-123'));});
 test('atomic updates, conflicts, idempotency and honest contact dates',async()=>{const{db,user}=await dbUser();try{const e=createOrg(db,user,'Test organisation');const b={id:e.id,version:e.version,requestId:randomUUID(),fields:{9:'Kunde',10:'Gewonnen',15:'2025-01-01'},note:{type:'Notiz',text:'Not reached',date:'2026-10-01',contacted:true}};const first=save(db,user,b);assert.equal(first.entity.values[15],'2025-01-01');assert.equal(history(db,e.id).items.find(a=>a.art==='Notiz').is_contact,false);assert.equal(save(db,user,b).alreadySaved,true);assert.throws(()=>save(db,user,{...b,requestId:randomUUID()}),/inzwischen/);const next=save(db,user,{id:e.id,version:first.entity.version,requestId:randomUUID(),fields:{},note:{type:'Meeting',text:'Met on site',date:'2026-10-12'}});assert.equal(next.entity.values[15],'2026-10-12');assert.throws(()=>save(db,user,{id:e.id,version:next.entity.version,requestId:randomUUID(),fields:{},note:{type:'Anrufversuch',text:'Old note type',date:'2026-10-12'}}),/Ungültige Notiz/);assert.throws(()=>save(db,user,{id:e.id,version:next.entity.version,requestId:randomUUID(),fields:{3:'javascript:alert(1)'}}),/FastBill/);assert.equal(entity(db,e.id).version,next.entity.version);}finally{db.close();}});
 test('contacts and links are normalized and searchable',async()=>{const{db,user}=await dbUser();try{let e=createOrg(db,user,'Alpha');const other=createOrg(db,user,'Beta');e=contactSave(db,user,{id:e.id,version:e.version,name:'Müller',emails:'pat@example.test',phones:'+49 12345678',role:'Sales',primary:true}).entity;assert.equal(e.values[13],'pat@example.test');assert.ok(search(db,'Muller').includes(e.id));e=linkSave(db,user,{id:e.id,version:e.version,other:other.id,note:'Agency relationship'}).entity;assert.ok(search(db,'Agency').includes(other.id));assert.throws(()=>linkSave(db,user,{id:e.id,version:e.version,other:e.id,note:''}),/Andere/);}finally{db.close();}});
+test('unlinking removes only the link, logs it on both sides and keeps contacts',async()=>{const{db,user}=await dbUser();try{
+ let agency=createOrg(db,user,'Agency');const a=createOrg(db,user,'Ministry A'),b=createOrg(db,user,'Ministry B');
+ agency=contactSave(db,user,{id:agency.id,version:agency.version,name:'Lea Meyer',emails:'lea@example.test',phones:'',role:''}).entity;
+ agency=linkSave(db,user,{id:agency.id,version:agency.version,other:a.id,note:'Lea Meyer betreut A'}).entity;
+ agency=linkSave(db,user,{id:agency.id,version:agency.version,other:b.id,note:''}).entity;
+ const before=getVersion(db,a.id);
+ assert.throws(()=>linkDelete(db,user,{id:agency.id,version:agency.version-1,other:a.id}),e=>e.code==='conflict');
+ assert.equal(db.prepare('SELECT count(*) n FROM organisation_links').get().n,2);
+ const r=linkDelete(db,user,{id:a.id,version:getVersion(db,a.id),other:agency.id});
+ assert.equal(r.entity.id,a.id);assert.ok(getVersion(db,a.id)>before);
+ assert.deepEqual(db.prepare('SELECT a,b FROM organisation_links').all().map(l=>[l.a,l.b].sort().join()),[[agency.id,b.id].sort().join()]);
+ assert.equal(db.prepare('SELECT count(*) n FROM organisation_contacts WHERE organisation_id=?').get(agency.id).n,1);
+ for(const[id,name]of[[agency.id,'Ministry A'],[a.id,'Agency']]){
+  const items=history(db,id,0,'internal').items;assert.ok(items.some(h=>h.text===`Verknüpfung zu „${name}“ entfernt (Beziehung: Lea Meyer betreut A)`),id);
+  assert.equal(db.prepare("SELECT json_extract(changes_json,'$.note') note FROM audit_log WHERE organisation_id=? AND action='unlink'").get(id).note,'Lea Meyer betreut A');}
+ agency=entity(db,agency.id,true);
+ assert.throws(()=>linkDelete(db,user,{id:agency.id,version:agency.version,other:a.id}),e=>e.code==='not_found');
+ assert.throws(()=>linkDelete(db,user,{id:agency.id,version:agency.version}),e=>e.code==='not_found');
+}finally{db.close();}});
 test('email capture cleans quotes conservatively, stores no attachments and deduplicates across colleagues',async()=>{const{db,user}=await dbUser();try{const p=await parseEmail(raw(),user.email);assert.match(p.cleaned,/inline reply/);assert.doesNotMatch(p.cleaned,/old quoted/);assert.match(p.original,/old quoted/);let e=createOrg(db,user,'Customer');const imp=stageImport(db,user,p);assert.equal(db.prepare('SELECT count(*) n FROM messages').get().n,0);const b={importId:imp.id,id:e.id,version:e.version,body:p.cleaned,date:'2026-10-13',summary:'Interest confirmed',contacted:true,addContact:true,contactEmail:'pat@example.test'};const result=confirmImport(db,user,b);assert.equal(result.entity.values[15],'2026-10-13');assert.equal(confirmImport(db,user,b).alreadySaved,true);assert.equal(db.prepare('SELECT count(*) n FROM messages').get().n,1);assert.ok(search(db,'inline').includes(e.id));assert.equal(db.prepare('SELECT count(*) n FROM email_imports').get().n,0);
  const uid=await addUser(db,'bea@example.test','Bea','another-password-123');const bea=db.prepare('SELECT * FROM users WHERE id=?').get(uid);const imp2=stageImport(db,bea,p);assert.ok(imp2.existing);assert.throws(()=>importPreview(db,user,imp2.id),/nicht gefunden/);confirmImport(db,bea,{...b,importId:imp2.id,version:result.entity.version});assert.equal(db.prepare('SELECT count(*) n FROM messages').get().n,1);assert.equal(db.prepare('SELECT count(*) n FROM message_sources').get().n,2);
  const outgoing=await parseEmail(raw('Alex <alex@example.test>','out@example.test'),user.email);assert.equal(outgoing.direction,'outgoing');
