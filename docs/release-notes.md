@@ -1,3 +1,10 @@
+# StageForce 0.3.35 · Dependency security updates
+
+Publishes `ghcr.io/progries/stageforce:0.3.35`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.35` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
+
+- **Security:** mailparser 3.15.5 brings nodemailer 10.6.7, which fixes three address-parsing advisories (GHSA-8c8m-p3m8-cjg8, GHSA-m943-m63m-w62w, GHSA-85x2-q946-cp5h) in the email import. The build tool Vite 8.4.4 fixes its dev-server advisories (build-time only, not in the server image).
+- **Updated within their current major versions:** React and React DOM 19.3.1, lucide-react 1.94.0 (icons), mailparser 3.15.5 and their sub-dependencies. Nothing looks or works differently.
+
 # StageForce 0.3.34 · Newest organisations first
 
 Publishes `ghcr.io/progries/stageforce:0.3.34`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.34` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
