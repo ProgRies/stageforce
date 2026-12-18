@@ -1,3 +1,11 @@
+# StageForce 0.3.34 · Newest organisations first
+
+Publishes `ghcr.io/progries/stageforce:0.3.34`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.34` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
+
+- **Newest first:** without a search, the organisation list (Alle and every status tab) shows the organisations added or edited most recently on top, so new leads are right there. Ties are sorted by name.
+- Saving a change, a contact, an email or a call result counts as an edit and moves the organisation up.
+- A search still ranks by name as before.
+
 # StageForce 0.3.33 · Pick who is Zuständig when creating an organisation in Gmail
 
 Publishes `ghcr.io/progries/stageforce:0.3.33`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.33` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings. **Browser extension 0.5.3:** reload it in `chrome://extensions` after pulling, then refresh Gmail.
