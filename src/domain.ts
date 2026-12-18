@@ -1,7 +1,7 @@
 export type CellValue = string | number;
 export type UpcomingMeeting = { date: string; text: string };
 export type MapPin = { lat: number; lng: number };
-export type Entity = { id: string; row: number; values: CellValue[]; version: string; ownerId?: string; reservedBy?: string; upcoming?: UpcomingMeeting|null; location?: MapPin|null; followUpTime?: string; followUpSource?: FollowUpSource|null };
+export type Entity = { id: string; row: number; values: CellValue[]; version: string; ownerId?: string; reservedBy?: string; upcoming?: UpcomingMeeting|null; location?: MapPin|null; followUpTime?: string; followUpSource?: FollowUpSource|null; updatedAt?: string };
 export type FollowUpSource = { at: string; by: string; outcome: string|null };
 export type TeamUser = { id: string; name: string; email: string };
 export type EntityLink = { id: string; a: string; b: string; note: string };
@@ -99,10 +99,12 @@ export function searchText(e: Entity) { return normalize(e.values.map(v=>String(
 // Organisation search: names first (starting with what was typed, then containing every word), then the other
 // master data (city, contact, summary …). Organisations found only in emails, notes or further contacts by the
 // server's full-text search come separately, so the list can fold them away. Each group is sorted by name.
+// Without a query the list shows the newest first: last added or edited on top, so freshly added leads are right there.
 export function rankSearch(entities: Entity[], query: string, serverIds: string[]|null, index?: Map<string,string>) {
   const q=normalize(query).trim().replace(/\s+/g," "),terms=q.split(" ").filter(Boolean),server=new Set(serverIds||[]);
   const byName=(a:Entity,b:Entity)=>text(a,1).localeCompare(text(b,1),"de");
-  if(!terms.length)return{main:[...entities].sort(byName),other:[] as Entity[]};
+  const newest=(a:Entity,b:Entity)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")||byName(a,b);
+  if(!terms.length)return{main:[...entities].sort(newest),other:[] as Entity[]};
   const tiers:Entity[][]=[[],[],[]],other:Entity[]=[];
   for(const e of entities){
     const name=normalize(text(e,1));

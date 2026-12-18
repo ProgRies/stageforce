@@ -6,7 +6,7 @@ Everyone on the team sees and edits the same data. There are no per-organisation
 
 ## Organisations
 
-The sidebar switches between **Organisationen**, **Anrufe** (your call list), **Prüfen** and **Importe**. The list searches names, places, contacts and the full text of the timeline. Name matches come first; organisations found only in emails, notes or further contacts are folded under one line at the end. If an organisation is missing, create it straight from the search results; the form warns about similar existing names.
+The sidebar switches between **Organisationen**, **Anrufe** (your call list), **Prüfen** and **Importe**. Without a search, the list shows the newest first: organisations added or edited most recently are on top, so new leads are right there. Saving a change, a contact, an email or a call result counts as an edit and moves the organisation up. The list searches names, places, contacts and the full text of the timeline. Name matches come first; organisations found only in emails, notes or further contacts are folded under one line at the end. If an organisation is missing, create it straight from the search results; the form warns about similar existing names.
 
 The header of an organisation holds:
 
