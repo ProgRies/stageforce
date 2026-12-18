@@ -5,7 +5,7 @@ import {detectMeeting,logMeeting,manualMeeting,findMeeting,meetingText} from './
 import {prepareCall,saveCall,cancelCall,openCall,draftCall,mergePhones,dialNumber} from './calls.mjs';
 import {randomBytes,createHash,randomUUID} from 'node:crypto';
 import {hashToken,limited,email} from './auth.mjs';
-import {ownerResolver} from './leads.mjs';
+import {ownerResolver,teamUsers} from './leads.mjs';
 import {transaction,now} from './db.mjs';
 import {Problem,ourAddresses,notificationSender,matchEmail,stageImport,confirmImport,getOrg,contacts,createOrg,linkSave,contactSave,assertVersion} from './crm.mjs';
 const brief=o=>({id:o.id,name:o.name,version:String(o.version)});
@@ -92,7 +92,8 @@ function meetingIn(db,b){const m=detectMeeting({subject:field(b.originalSubject|
  return{provider:m.provider,title:m.title,date:m.date,time:m.time,likely:m.likely,cancelled:m.cancelled,logged:found?{date:found.date,text:found.body,update:found.match==='key'&&(m.cancelled||m.moves&&(found.date!==m.date||found.body!==meetingText(m)))}:null};}
 function attachmentRefs(value){if(value===undefined)return[];if(!Array.isArray(value)||value.length>100)throw new Problem('Too many attachment references.');return value.map(a=>({name:field(a.name,500),size:field(a.size||'',100),type:field(a.type||'',100),referenceOnly:true})).filter(a=>a.name);}
 export function extensionAction(db,user,b,origin){
- if(b.action==='check')return{email:user.email,appearance:appearance(db,user)||'system'};
+ // The team list lets the Gmail pop-up pick who is Zuständig for an organisation it creates; it defaults to the user.
+ if(b.action==='check')return{email:user.email,appearance:appearance(db,user)||'system',userId:user.id,team:teamUsers(db).map(u=>({id:u.id,name:u.name}))};
  // Google Calendar: the event pop-up check and logging, and the marks on event boxes (see gcalendar.mjs).
  if(b.action==='calendarCheck')return calendarCheck(db,user,b);
  if(b.action==='calendarLog')return calendarLog(db,user,b);
@@ -127,7 +128,7 @@ export function extensionAction(db,user,b,origin){
   return transaction(db,()=>{
    let id=b.organisationId;
    if(id)assertVersion(getOrg(db,id),b.version);
-   else{const organisationName=field(b.newOrganisation||'',500);if(!organisationName)throw new Problem('Select or create an organisation first.');const existing=db.prepare('SELECT id FROM organisations WHERE name=? COLLATE NOCASE').get(organisationName);if(existing)throw new Problem('This organisation already exists. Select it from the search results.');id=createOrg(db,user,organisationName).id;}
+   else{const organisationName=field(b.newOrganisation||'',500);if(!organisationName)throw new Problem('Select or create an organisation first.');const existing=db.prepare('SELECT id FROM organisations WHERE name=? COLLATE NOCASE').get(organisationName);if(existing)throw new Problem('This organisation already exists. Select it from the search results.');id=createOrg(db,user,organisationName,b.owner).id;}
    if(b.messageId){const message=existingMessage(db,user,b);if(!message||message.id!==b.messageId||message.organisation_id!==id)throw new Problem('Email not found.',404);}
    const all=contacts(db,id);let current=b.contactId?all.find(c=>c.id===b.contactId):null;
    if(b.contactId&&!current)throw new Problem('Contact does not belong to this organisation.',404);
@@ -190,7 +191,7 @@ export function extensionAction(db,user,b,origin){
   const allowed=new Set(staged.participants.filter(a=>!a.internal&&a.role!=='quoted').map(a=>a.email));
   if(!Array.isArray(b.contactEmails)||b.contactEmails.some(e=>!allowed.has(e)))throw new Problem('Select contacts from the message headers.');
   const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(sentAt));
-  const result=confirmImport(db,user,{importId:staged.id,id:b.organisationId,version:b.version,newOrganisation:b.newOrganisation?{name:field(b.newOrganisation,500),status:'Lead'}:undefined,body:field(b.body,500000),date,direction,contactEmails:b.contactEmails,sourceUrl});
+  const result=confirmImport(db,user,{importId:staged.id,id:b.organisationId,version:b.version,newOrganisation:b.newOrganisation?{name:field(b.newOrganisation,500),status:'Lead',owner:b.owner}:undefined,body:field(b.body,500000),date,direction,contactEmails:b.contactEmails,sourceUrl});
   const id=result.entity.id;
   const mid=db.prepare('SELECT id FROM messages WHERE dedupe_key=?').get(dedupeKey).id;attachReference(db,user,b,mid);
   // The stored body may be the reply alone; the full loaded text, quoted history included, is kept beside it.

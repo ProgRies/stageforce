@@ -28,7 +28,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if(page!=='https://mail.google.com'&&!calendar)throw Error('Gmail and Google Calendar only.');
   if(message.type==='options'){await chrome.runtime.openOptionsPage();return{};}
   const {connection}=await chrome.storage.local.get('connection');if(!connection)throw failure('Connect Stage Force first — use the connection button.','connection_required');
-  if(message.type==='status'){const checked=await request(connection,{action:'check'});return{origin:connection.origin,email:checked.email,appearance:checked.appearance||'system'};}
+  if(message.type==='status'){const checked=await request(connection,{action:'check'});return{origin:connection.origin,email:checked.email,appearance:checked.appearance||'system',userId:typeof checked.userId==='string'?checked.userId:'',team:Array.isArray(checked.team)?checked.team.filter(u=>typeof u?.id==='string'&&typeof u?.name==='string').slice(0,200).map(u=>({id:u.id,name:u.name})):[]};}
   if(message.type==='open'){
    if(typeof message.organisationId!=='string'||message.organisationId.length>100)throw Error('Invalid organisation.');
    await chrome.tabs.create({url:validOrigin(connection.origin)+'/?organisation='+encodeURIComponent(message.organisationId)});return{};

@@ -105,6 +105,17 @@ test('atomic save, links, source attribution, duplicate retries and cross-user o
  assert.equal(db.prepare('SELECT count(*) n FROM messages').get().n,1);assert.equal(db.prepare('SELECT count(*) n FROM message_sources').get().n,2);
  }finally{db.close();}
 });
+test('a new organisation from the Gmail pop-up gets the chosen Zuständig person; check lists the team',async()=>{
+ const{db,user}=await setup();try{
+ const id=await addUser(db,'bea@team.test','Bea','long-password-1234');
+ const check=action(db,user,{action:'check'});assert.equal(check.userId,user.id);assert.deepEqual(check.team.map(u=>u.name),['Alex','Bea']);assert.deepEqual(Object.keys(check.team[0]).sort(),['id','name']);
+ const mine=action(db,user,{...msg,action:'save',confirmed:true,requestId:randomUUID(),newOrganisation:'Mine',owner:user.id});assert.equal(getOrg(db,mine.organisation.id).owner,user.id);
+ const contact=action(db,user,{action:'contactSave',confirmed:true,mailbox:msg.mailbox,newOrganisation:'Beas',owner:id,name:'Pat',email:'pat@beas.test',phones:[]});assert.equal(getOrg(db,contact.organisation.id).owner,id);
+ const nobody=action(db,user,{...msg,gmailMessageId:'other',subject:'Other',originalSubject:'Other',action:'save',confirmed:true,requestId:randomUUID(),newOrganisation:'Nobody'});assert.equal(getOrg(db,nobody.organisation.id).owner,'');
+ assert.throws(()=>action(db,user,{...msg,gmailMessageId:'third',subject:'Third',originalSubject:'Third',action:'save',confirmed:true,requestId:randomUUID(),newOrganisation:'Bad',owner:'not-a-user'}),/Team/);
+ assert.equal(db.prepare("SELECT count(*) n FROM organisations WHERE name='Bad'").get().n,0);
+ }finally{db.close();}
+});
 test('failed link or stale organisation rolls back email and contacts and allows corrected retry',async()=>{
  const{db,user}=await setup();try{
  const b={...msg,action:'save',confirmed:true,requestId:randomUUID(),newOrganisation:'Customer',linked:{id:'missing'}};
