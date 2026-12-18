@@ -20,7 +20,7 @@ export function prepareCall(db,user,b,{participant=null}={}){
  giveWay(db,user);
  const phone=field(b.phone,100),dial=dialNumber(phone);
  let id=b.organisationId;
- if(!id){if(!participant||!b.newOrganisation)throw new Problem('Select or create an organisation before calling.');const name=field(b.newOrganisation,500);if(!name)throw new Problem('Organisation name required.');id=db.prepare('SELECT id FROM organisations WHERE name=? COLLATE NOCASE').get(name)?.id||createOrg(db,user,name).id;}
+ if(!id){if(!participant||!b.newOrganisation)throw new Problem('Select or create an organisation before calling.');const name=field(b.newOrganisation,500);if(!name)throw new Problem('Organisation name required.');id=db.prepare('SELECT id FROM organisations WHERE name=? COLLATE NOCASE').get(name)?.id||createOrg(db,user,name,b.owner).id;}
  else {getOrg(db,id);if(participant)assertVersion(getOrg(db,id),b.version);}
  let contact=contacts(db,id).find(c=>c.id===b.contactId);
  if(participant){const matches=contacts(db,id).filter(c=>c.e_mails.some(e=>e.toLowerCase()===participant.email));if(matches.length>1)throw new Problem('Several contacts share this address. Resolve this in the CRM first.');contact=matches[0];if(!contact){const cid=addContact(db,id,{name:participant.name,e_mails:[participant.email]});contact=contacts(db,id).find(c=>c.id===cid);audit(db,id,user,'contact_create',{contactId:cid,via:'call'});}mergePhones(db,user,id,contact,[phone]);}

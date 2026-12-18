@@ -1,3 +1,11 @@
+# StageForce 0.3.33 · Pick who is Zuständig when creating an organisation in Gmail
+
+Publishes `ghcr.io/progries/stageforce:0.3.33`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.33` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings. **Browser extension 0.5.3:** reload it in `chrome://extensions` after pulling, then refresh Gmail.
+
+- **Zuständig right away:** when you create a new organisation in the Gmail pop-up ("＋ Create …"), a **Zuständig** drop-down appears under the name, set to you. Pick a colleague or "niemand" if needed. The choice is saved with the organisation, whether it is created by saving the email, saving a contact or starting a call.
+- Existing organisations are unchanged: the drop-down only shows for new ones.
+- The old extension keeps working with the new server (new organisations stay without Zuständig, as before); the new extension hides the drop-down against an older server.
+
 # StageForce 0.3.32 · Remove linked organisations
 
 Publishes `ghcr.io/progries/stageforce:0.3.32`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.32` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.2).
