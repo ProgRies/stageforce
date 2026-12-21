@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {phone,todayBerlin} from '../src/domain.ts';
 import {openDB} from '../server/db.mjs';
 import {addUser} from '../server/auth.mjs';
-import {createOrg,addContact,entity,listData,save,reviewDone,stageImport,confirmImport,history} from '../server/crm.mjs';
+import {createOrg,addContact,entity,listData,save,reviewDone,reviewEmail,stageImport,confirmImport,history} from '../server/crm.mjs';
 import {prepareCall,saveCall} from '../server/calls.mjs';
 import {parseEmail} from '../server/email.mjs';
 async function setup(){const db=openDB(':memory:');const id=await addUser(db,'alex@our-team.test','Alex','long-password-1234');return{db,user:db.prepare('SELECT * FROM users WHERE id=?').get(id)};}
@@ -53,4 +53,16 @@ test('a colleague\'s internal forward does not settle "E-Mail senden"; an email 
  assert.equal(listData(db).review.length,1);
  p=stageImport(db,user,await outgoing('send-9'));confirmImport(db,user,{importId:p.id,id:org.id,version:entity(db,org.id).version,date:'2026-10-13',contactEmails:['pat@customer.test']});
  assert.equal(listData(db).review.length,0);
+}finally{db.close();}});
+test('the mail button marks an organisation for "E-Mail senden" like the call result, once, and keeps other open points',async()=>{const{db,user}=await setup();try{
+ const org=createOrg(db,user,'Landkreis Muster');
+ assert.throws(()=>reviewEmail(db,user,{id:org.id,version:'0'}),/geändert/);
+ db.prepare('INSERT INTO review_issues VALUES(?,?,?,NULL)').run(randomUUID(),org.id,'Daten prüfen');
+ const r=reviewEmail(db,user,{id:org.id,version:entity(db,org.id).version});
+ assert.deepEqual(r.entity.values[19].split('\n').sort(),['Daten prüfen','E-Mail senden']);
+ const [item]=listData(db).review;assert.equal(item.id,org.id);assert.match(item.text,/E-Mail senden/);
+ const again=reviewEmail(db,user,{id:org.id,version:r.entity.version});assert.equal(again.entity.version,r.entity.version);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM review_issues WHERE organisation_id=? AND resolved_at IS NULL AND text='E-Mail senden'").get(org.id).n,1);
+ call(db,user,org,'email');assert.equal(db.prepare("SELECT COUNT(*) AS n FROM review_issues WHERE organisation_id=? AND resolved_at IS NULL AND text='E-Mail senden'").get(org.id).n,1);
+ reviewDone(db,user,{id:org.id,version:entity(db,org.id).version});assert.deepEqual(listData(db).review,[]);
 }finally{db.close();}});

@@ -403,6 +403,10 @@
 .organisation-controls>.organisation-status-wrap:first-child{flex-shrink:0;min-width:0}
 .organisation-controls .organisation-status{field-sizing:content;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .organisation-controls>.followup-wrap{flex:0 1 auto;min-width:130px}
+.organisation-controls>.email-mark{flex:none;align-self:stretch;width:36px;min-height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.organisation-controls>.email-mark>svg{opacity:.75}.organisation-controls>.email-mark:hover:not(:disabled){background:var(--surface-accent)}.organisation-controls>.email-mark:disabled{cursor:default;opacity:.6}
+.organisation-controls>.email-mark.is-marked{background:#fff9ea;border-color:#ddc28d;color:#8a5a14;cursor:default}.organisation-controls>.email-mark.is-marked>svg{opacity:1}
+[data-theme="dark"] .organisation-controls>.email-mark.is-marked{background:rgba(243,199,122,.22);border-color:#b08a4f;color:#f8d898}
 .organisation-controls .followup-pill{min-width:0;white-space:nowrap;overflow:hidden}
 .organisation-controls .followup-pill>svg{flex-shrink:0}
 .organisation-controls .followup-pill>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
