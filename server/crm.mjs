@@ -299,6 +299,15 @@ export function reviewItems(db){
  return db.prepare("SELECT organisation_id,group_concat(text,'\n') AS text,MIN(rowid) AS first FROM review_issues WHERE resolved_at IS NULL GROUP BY organisation_id ORDER BY first DESC").all().map(r=>{const a=latest.get(r.organisation_id);return{id:r.organisation_id,text:r.text,last:a?{kind:a.kind,text:a.body,subject:a.subject||'',date:a.occurred_on||'',author:a.author}:null};});
 }
 function resolveReview(db,id,text=null){return db.prepare(`UPDATE review_issues SET resolved_at=? WHERE organisation_id=? AND resolved_at IS NULL${text?' AND text=?':''}`).run(now(),id,...(text?[text]:[])).changes;}
+// The mail button in the organisation header (desktop): the same "E-Mail senden" handoff as the call result "E-Mail nötig",
+// without a call. Other open Prüfen notes stay; marking twice changes nothing.
+export function reviewEmail(db,user,b){return transaction(db,()=>{
+ const o=getOrg(db,b.id);assertVersion(o,b.version);const text=CALL_OUTCOMES.email.review;
+ if(db.prepare('SELECT 1 FROM review_issues WHERE organisation_id=? AND resolved_at IS NULL AND text=?').get(b.id,text))return{entity:entity(db,b.id,true)};
+ db.prepare('INSERT INTO review_issues VALUES(?,?,?,NULL)').run(uid(),b.id,text);audit(db,b.id,user,'review_email',{});
+ db.prepare('UPDATE organisations SET version=version+1,updated_at=? WHERE id=?').run(now(),b.id);reindex(db,b.id);
+ return{entity:entity(db,b.id,true)};
+});}
 export function reviewDone(db,user,b){return transaction(db,()=>{
  const o=getOrg(db,b.id);assertVersion(o,b.version);
  const open=db.prepare('SELECT text FROM review_issues WHERE organisation_id=? AND resolved_at IS NULL').all(b.id).map(r=>r.text);

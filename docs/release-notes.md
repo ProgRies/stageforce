@@ -1,3 +1,9 @@
+# StageForce 0.3.36 · Mark an organisation for an email on the desktop
+
+Publishes `ghcr.io/progries/stageforce:0.3.36`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.36` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
+
+- **E-Mail nötig from the desktop:** a small grey mail icon sits left of the next call date in the organisation header. After a confirmation ("Ja"), the organisation gets the same "E-Mail senden" point in Prüfen as the call result "E-Mail nötig" on the phone; the icon turns amber while it is open. "Erledigt" on the Prüfen bar, or filing an email to the client, clears it as before. Other open Prüfen points stay, and marking twice changes nothing.
+
 # StageForce 0.3.35 · Dependency security updates
 
 Publishes `ghcr.io/progries/stageforce:0.3.35`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.35` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
