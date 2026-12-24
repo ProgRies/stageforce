@@ -1,3 +1,10 @@
+# StageForce 0.3.37 · Safer email import, slimmer server image
+
+Publishes `ghcr.io/progries/stageforce:0.3.37`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.37` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
+
+- **Email import guard:** an HTML email with more than 20,000 HTML elements is now refused with a clear message ("HTML-Inhalt mit über 20.000 Elementen …"), like the existing 2 MB limit. The HTML library behind the conversion (domutils, GHSA-42h4-gpjh-8xhf and related advisories, no fixed version available to mailparser or html-to-text yet) slows down sharply on such emails: a crafted 2 MB email could hold up the server for about 16 seconds for everyone. Ordinary newsletters have a few thousand elements and import exactly as before, with the same text.
+- **Slimmer server image:** npm, npx, Yarn and Corepack from the Node base image are removed from the final image. The server only runs `node`; this removes 29 advisories in the package managers' own dependencies. Commands on the server (`docker compose exec crm node server/cli.mjs …`) are unchanged.
+
 # StageForce 0.3.36 · Mark an organisation for an email on the desktop
 
 Publishes `ghcr.io/progries/stageforce:0.3.36`. Back up first, set `CRM_IMAGE=ghcr.io/progries/stageforce:0.3.36` in the server's `.env`, then `docker compose pull` and `docker compose up -d`. Nobody is signed out. No database change (schema still 13), no new settings, and the browser extension is unchanged (0.5.3).
